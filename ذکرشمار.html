@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8">
+  <title>ذکرشمار صوتی</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      direction: rtl;
+      text-align: center;
+      padding: 30px;
+      background-color: #f9f9f9;
+    }
+    input, button {
+      padding: 10px;
+      margin: 10px;
+      font-size: 18px;
+    }
+    #status {
+      font-size: 22px;
+      margin-top: 20px;
+      color: green;
+    }
+  </style>
+</head>
+<body>
+  <h2>ذکرشمار صوتی هوشمند</h2>
+
+  <input type="text" id="zekr" placeholder="ذکر مورد نظر را وارد کنید">
+  <br>
+  <input type="number" id="repeat" placeholder="تعداد تکرار" min="1">
+  <br>
+  <label>یا فایل صوتی ذکر را آپلود کنید:</label>
+  <input type="file" id="audioFile" accept="audio/*">
+  <br>
+  <button onclick="startZekr()">شروع</button>
+  <button onclick="stopZekr()">توقف</button>
+  <div id="status"></div>
+
+  <script>
+    let remaining = 0;
+    let zekrText = '';
+    let isRunning = false;
+    let audio = null;
+
+    function speak(text, callback) {
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'fa-IR';
+      utter.onend = callback;
+      speechSynthesis.speak(utter);
+    }
+
+    function playNext() {
+      if (!isRunning || remaining <= 0) {
+        isRunning = false;
+        document.getElementById('status').innerText = 'پایان ذکر 🙏';
+        return;
+      }
+
+      if (audio) {
+        audio.currentTime = 0;
+        audio.play();
+        audio.onended = () => {
+          remaining--;
+          document.getElementById('status').innerText = `تعداد باقی‌مانده: ${remaining}`;
+          setTimeout(playNext, 500);
+        };
+      } else {
+        speak(zekrText, () => {
+          remaining--;
+          document.getElementById('status').innerText = `تعداد باقی‌مانده: ${remaining}`;
+          setTimeout(playNext, 500);
+        });
+      }
+    }
+
+    function startZekr() {
+      if (isRunning) return;
+      zekrText = document.getElementById('zekr').value.trim();
+      remaining = parseInt(document.getElementById('repeat').value);
+      const fileInput = document.getElementById('audioFile');
+
+      if (fileInput.files.length > 0) {
+        const file = fileInput.files[0];
+        audio = new Audio(URL.createObjectURL(file));
+      } else {
+        audio = null;
+        if (!zekrText) {
+          alert('ذکر یا فایل صوتی را وارد کنید.');
+          return;
+        }
+      }
+
+      if (isNaN(remaining) || remaining < 1) {
+        alert('تعداد معتبر وارد کنید.');
+        return;
+      }
+
+      isRunning = true;
+      document.getElementById('status').innerText = `تعداد باقی‌مانده: ${remaining}`;
+      playNext();
+    }
+
+    function stopZekr() {
+      isRunning = false;
+      speechSynthesis.cancel();
+      if (audio) audio.pause();
+      document.getElementById('status').innerText = 'متوقف شد ⏹️';
+    }
+  </script>
+</body>
+</html>
